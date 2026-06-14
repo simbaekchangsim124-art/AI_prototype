@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스마트 돌봄 통합 시스템</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --dawn:#F1F4F0; --paper:#FFFFFF; --ink:#1C2A24; --ink-soft:#5A6B62;
+  --pine:#2C6E58; --pine-deep:#1F5242; --pine-mist:#E3EEE8;
+  --persimmon:#DD5A2A; --persimmon-mist:#FBE9E0;
+  --amber:#DFA13B; --amber-mist:#FAF1DE;
+  --sky:#3B7EA1; --sky-mist:#E3EEF4;
+  --mist:#DCE3DD; --night:#14201B; --radius:14px;
+  /* 알림 종류별 색 */
+  --n-emergency:#DD5A2A; --n-health:#3B7EA1; --n-safety:#9B59B6;
+  --n-disaster:#C0392B; --n-info:#2C6E58;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px}
+body{font-family:'Noto Sans KR',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  background:var(--dawn);color:var(--ink);line-height:1.55}
+.serif{font-family:'Gowun Batang','Noto Serif KR',serif}
+.num{font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+
+/* ═══════════ 로그인 화면 ═══════════ */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(circle at 30% 20%, #E8F0EA 0%, var(--dawn) 60%)}
+.login-card{background:var(--paper);border-radius:24px;padding:40px 36px;max-width:440px;width:100%;
+  box-shadow:0 18px 50px rgba(28,42,36,.10);border:1px solid var(--mist)}
+.login-card .mark{width:64px;height:64px;border-radius:18px;background:var(--pine);
+  display:grid;place-items:center;font-size:34px;margin:0 auto 18px}
+.login-card h1{font-size:1.5rem;text-align:center;letter-spacing:-.02em}
+.login-card .sub{text-align:center;color:var(--ink-soft);font-size:.9rem;margin:6px 0 26px}
+.role-pick{display:grid;gap:12px;margin-bottom:22px}
+.role-btn{display:flex;align-items:center;gap:14px;padding:16px 18px;border:2px solid var(--mist);
+  border-radius:14px;background:#FBFCFB;cursor:pointer;text-align:left;font:inherit;transition:.15s}
+.role-btn:hover{border-color:var(--pine);background:var(--pine-mist)}
+.role-btn.sel{border-color:var(--pine);background:var(--pine-mist)}
+.role-btn .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none}
+.role-btn.guardian .ic{background:var(--sky-mist)}
+.role-btn.patient .ic{background:var(--amber-mist)}
+.role-btn b{display:block;font-size:1.02rem}
+.role-btn small{color:var(--ink-soft);font-size:.82rem}
+.login-card label{display:block;font-size:.8rem;color:var(--ink-soft);margin:0 0 5px}
+.login-card input{width:100%;padding:11px 13px;border:1px solid var(--mist);border-radius:10px;
+  font:inherit;background:#FBFCFB;margin-bottom:14px}
+.login-card .go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--pine);
+  color:#fff;font:inherit;font-size:1.05rem;font-weight:700;cursor:pointer}
+.login-card .go:hover{background:var(--pine-deep)}
+.login-card .go:disabled{background:var(--mist);cursor:not-allowed}
+.login-hint{text-align:center;font-size:.78rem;color:var(--ink-soft);margin-top:16px;line-height:1.7}
+
+/* ═══════════ 공통 헤더 ═══════════ */
+header{display:flex;align-items:center;gap:14px;padding:13px 22px;background:var(--paper);
+  border-bottom:1px solid var(--mist);position:sticky;top:0;z-index:40}
+.logo{display:flex;align-items:center;gap:10px}
+.logo .mark{width:38px;height:38px;border-radius:11px;background:var(--pine);
+  display:grid;place-items:center;color:#fff;font-size:20px}
+.logo h1{font-size:1.05rem;font-weight:700;letter-spacing:-.02em}
+.logo small{display:block;font-size:.72rem;color:var(--ink-soft)}
+.rolebadge{padding:3px 11px;border-radius:99px;font-size:.76rem;font-weight:700}
+.rolebadge.g{background:var(--sky-mist);color:var(--sky)}
+.rolebadge.p{background:var(--amber-mist);color:#B5762A}
+.statusline{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:.85rem;color:var(--ink-soft)}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--pine);display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+#clock{font-weight:700;color:var(--ink);font-size:1rem}
+.logout{border:1px solid var(--mist);background:var(--paper);border-radius:9px;padding:6px 12px;
+  font:inherit;font-size:.82rem;cursor:pointer;color:var(--ink-soft)}
+.logout:hover{background:var(--dawn)}
+
+/* ═══════════ 레이아웃 ═══════════ */
+.app{display:none}
+.app.show{display:block}
+.layout{display:grid;gap:18px;max-width:1480px;margin:0 auto;padding:18px 22px 60px}
+.layout.guardian{grid-template-columns:208px 1fr 312px}
+.layout.patient{grid-template-columns:1fr;max-width:860px}
+
+/* 보호자: 좌측 세로 사이드바 (sticky) */
+nav.nav-side{position:sticky;top:80px;align-self:start}
+nav.nav-side .group{font-size:.7rem;letter-spacing:.12em;color:var(--ink-soft);margin:18px 4px 6px;text-transform:uppercase}
+nav.nav-side .group:first-child{margin-top:0}
+nav.nav-side button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 12px;
+  margin-bottom:2px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:.9rem;color:var(--ink);cursor:pointer}
+nav.nav-side button:hover{background:#E8EEE9}
+nav.nav-side button.active{background:var(--pine);color:#fff;font-weight:500}
+nav.nav-side button .ico{width:20px;text-align:center}
+
+/* 환자: 상단 가로 탭바 (정상 흐름, 가로 스크롤) */
+nav.nav-tabs{position:static;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;align-self:auto}
+nav.nav-tabs .group{display:none}
+nav.nav-tabs button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--mist);
+  background:var(--paper);border-radius:99px;padding:9px 15px;font:inherit;font-size:.95rem;
+  color:var(--ink);cursor:pointer;white-space:nowrap}
+nav.nav-tabs button:hover{background:#E8EEE9}
+nav.nav-tabs button.active{background:var(--pine);color:#fff;font-weight:500;border-color:var(--pine)}
+nav.nav-tabs button .ico{font-size:1rem}
+
+main{min-width:0}
+.panel{display:none}
+.panel.show{display:block;animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel-title{font-size:1.45rem;font-weight:700;margin-bottom:4px}
+.panel-sub{color:var(--ink-soft);font-size:.88rem;margin-bottom:18px}
+
+.card{background:var(--paper);border:1px solid var(--mist);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card h3{font-size:1rem;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3 .tag{font-size:.68rem;font-weight:500;color:var(--pine);background:var(--pine-mist);padding:2px 8px;border-radius:99px}
+.card h3 .tag.live{color:#fff;background:var(--pine);display:inline-flex;align-items:center;gap:5px}
+.card h3 .tag.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#7BE0B8;animation:pulse 1.6s infinite}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+label{display:block;font-size:.8rem;color:var(--ink-soft);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--mist);border-radius:9px;
+  font:inherit;font-size:.92rem;background:#FBFCFB;color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border:0;border-radius:9px;
+  font:inherit;font-size:.9rem;font-weight:500;cursor:pointer;background:var(--pine);color:#fff;margin-top:12px}
+.btn:hover{background:var(--pine-deep)}
+.btn.ghost{background:var(--pine-mist);color:var(--pine-deep)}
+.btn.ghost:hover{background:#D4E4DC}
+.btn.danger{background:var(--persimmon)}
+.btn.danger:hover{background:#C24A1E}
+.btn.big-sos{width:100%;padding:26px;font-size:1.4rem;font-weight:700;border-radius:18px;
+  background:var(--persimmon);box-shadow:0 6px 0 #B5481E;margin-top:0;justify-content:center}
+.btn.big-sos:active{transform:translateY(3px);box-shadow:0 3px 0 #B5481E}
+
+.result{background:var(--pine-mist);border-radius:10px;padding:14px 16px;margin-top:14px;font-size:.92rem;display:none}
+.result.warn{background:var(--amber-mist)}
+.result.alert{background:var(--persimmon-mist)}
+.result.show{display:block}
+.list{list-style:none}
+.list li{display:flex;align-items:flex-start;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--mist);font-size:.9rem}
+.list li:last-child{border-bottom:0}
+.list .when{margin-left:auto;color:var(--ink-soft);font-size:.78rem;white-space:nowrap}
+.empty{color:var(--ink-soft);font-size:.85rem;padding:14px 4px}
+
+/* 평면도 (보호자용) */
+.floorwrap{background:var(--night);border-radius:var(--radius);padding:18px;position:relative}
+.floorwrap .caption{color:#9FB4A9;font-size:.78rem;margin-top:10px;display:flex;gap:16px;flex-wrap:wrap}
+.caption b{color:#fff;font-weight:500}
+svg text{font-family:'Noto Sans KR',sans-serif}
+
+/* 홈캠 영상 (보호자용) */
+.camview{background:var(--night);border-radius:var(--radius);aspect-ratio:16/10;position:relative;
+  overflow:hidden;display:grid;place-items:center}
+.camview canvas{width:100%;height:100%;display:block}
+.cam-badge{position:absolute;top:10px;left:12px;color:#fff;font-size:.74rem;background:rgba(0,0,0,.45);
+  padding:3px 9px;border-radius:99px;display:flex;align-items:center;gap:6px;z-index:2}
+.cam-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--persimmon);animation:pulse 1.2s infinite}
+.cam-ts{position:absolute;bottom:10px;right:12px;color:#fff;font-size:.74rem;background:rgba(0,0,0,.45);
+  padding:3px 9px;border-radius:99px;z-index:2;font-variant-numeric:tabular-nums}
+.cam-off{color:#7C9488;font-size:.85rem;text-align:center}
+
+.metric{background:#FBFCFB;border:1px solid var(--mist);border-radius:10px;padding:12px 14px}
+.metric .mv{font-size:1.5rem;font-weight:700;line-height:1.15}
+.metric .ml{font-size:.75rem;color:var(--ink-soft)}
+.metric.ok .mv{color:var(--pine)}
+.metric.warn .mv{color:var(--amber)}
+.metric.bad .mv{color:var(--persimmon)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+
+.bar-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:.82rem}
+.bar-row .bl{width:60px;color:var(--ink-soft);text-align:right}
+.bar-track{flex:1;height:14px;background:#EAEFEA;border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:var(--pine);border-radius:99px;transition:width .5s ease}
+.bar-fill.slow{background:var(--amber)}.bar-fill.bad{background:var(--persimmon)}
+.bar-row .bv{width:130px;font-weight:500}
+
+/* 우측 알림 피드 */
+aside{position:sticky;top:80px;align-self:start}
+.feed{background:var(--paper);border:1px solid var(--mist);border-radius:var(--radius);overflow:hidden}
+.feed-head{padding:14px 16px;border-bottom:1px solid var(--mist);display:flex;align-items:center;gap:8px}
+.feed-head h2{font-size:.95rem}
+.feed-head .count{margin-left:auto;font-size:.75rem;background:var(--persimmon);color:#fff;border-radius:99px;padding:1px 8px;display:none}
+.feed-filter{display:flex;gap:5px;padding:8px 12px;border-bottom:1px solid var(--mist);flex-wrap:wrap}
+.feed-filter button{font-size:.72rem;padding:3px 9px;border:1px solid var(--mist);background:var(--paper);
+  border-radius:99px;cursor:pointer;color:var(--ink-soft)}
+.feed-filter button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.feed-body{max-height:50vh;overflow-y:auto;padding:8px 12px}
+.notif{display:flex;gap:10px;padding:11px 10px;margin-bottom:6px;border-radius:10px;font-size:.84rem;
+  animation:fadein .3s ease;border-left:4px solid var(--n-info);background:#FAFBFA}
+.notif .t{color:var(--ink-soft);font-size:.72rem;display:block;margin-top:3px}
+.notif.kind-emergency{border-left-color:var(--n-emergency);background:var(--persimmon-mist)}
+.notif.kind-health{border-left-color:var(--n-health);background:var(--sky-mist)}
+.notif.kind-safety{border-left-color:var(--n-safety);background:#F3E9F7}
+.notif.kind-disaster{border-left-color:var(--n-disaster);background:#FBE5E3}
+.notif.kind-info{border-left-color:var(--n-info);background:var(--pine-mist)}
+.notif .badge{font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:99px;margin-bottom:3px;display:inline-block}
+.kind-emergency .badge{background:var(--n-emergency);color:#fff}
+.kind-health .badge{background:var(--n-health);color:#fff}
+.kind-safety .badge{background:var(--n-safety);color:#fff}
+.kind-disaster .badge{background:var(--n-disaster);color:#fff}
+.kind-info .badge{background:var(--n-info);color:#fff}
+
+.voicebox{background:var(--paper);border:1px solid var(--mist);border-radius:var(--radius);margin-top:14px;padding:14px 16px}
+.voicebox h2{font-size:.95rem;margin-bottom:8px}
+#voiceLog{font-size:.85rem;color:var(--ink-soft);min-height:40px}
+#voiceLog .line{margin-bottom:6px;color:var(--ink)}
+#voiceLog .line::before{content:"🔊 ";opacity:.7}
+
+/* ═══════════ 환자용: A4 가로 비율 + 고접근성 ═══════════ */
+/* A4 가로 = 297:210 ≈ 1.414:1. 큰 좌측 아이콘 메뉴 + 넓은 본문 */
+.layout.patient{
+  grid-template-columns:138px 1fr; max-width:1180px;
+  width:100%; aspect-ratio:1.414/1; min-height:560px;
+  background:var(--paper); border:1px solid var(--mist); border-radius:22px;
+  box-shadow:0 10px 40px rgba(28,42,36,.08); padding:0; gap:0; overflow:hidden;
+  margin:22px auto;
+}
+/* 환자 메뉴: 좌측 큰 아이콘 세로바 (고대비, 큰 터치 영역) */
+nav.nav-patient{position:static;display:flex;flex-direction:column;gap:6px;
+  background:var(--pine-deep);padding:14px 10px;align-self:stretch;overflow-y:auto}
+nav.nav-patient .group{display:none}
+nav.nav-patient button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;width:100%;min-height:74px;border:0;border-radius:16px;background:transparent;
+  color:#CFE3D8;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;padding:8px 4px;transition:.12s}
+nav.nav-patient button .ico{font-size:1.9rem;line-height:1}
+nav.nav-patient button:hover{background:rgba(255,255,255,.12);color:#fff}
+nav.nav-patient button.active{background:#fff;color:var(--pine-deep)}
+nav.nav-patient button:focus-visible{outline:3px solid #FFD27A;outline-offset:2px}
+
+/* 환자 본문: 넉넉한 여백, 스크롤 영역 */
+.layout.patient main{padding:24px 28px;overflow-y:auto}
+
+/* 환자 큰 글씨/큰 버튼 전반 */
+.patient .panel-title{font-size:2rem;line-height:1.2}
+.patient .panel-sub{font-size:1.05rem;margin-bottom:20px}
+.patient .card{padding:24px;border-radius:18px;border-width:2px}
+.patient .card h3{font-size:1.3rem;margin-bottom:16px}
+.patient label{font-size:1.05rem;margin:14px 0 6px;font-weight:500;color:var(--ink)}
+.patient input,.patient select,.patient textarea{font-size:1.2rem;padding:15px 16px;border-width:2px;border-radius:12px}
+.patient .btn{font-size:1.2rem;padding:16px 26px;border-radius:14px;min-height:58px}
+.patient .result{font-size:1.1rem;padding:18px 20px;line-height:1.7}
+.patient .list li{font-size:1.1rem;padding:14px 6px}
+
+/* 환자 홈: 큰 2열 그리드 (가로 활용) */
+.p-home-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:start}
+.p-home-grid .col-left,.p-home-grid .col-right{display:flex;flex-direction:column;gap:18px}
+
+/* 다음 복용 강조 카드 (가장 중요한 정보) */
+.bignext{background:linear-gradient(135deg,var(--pine) 0%,var(--pine-deep) 100%);
+  color:#fff;border-radius:22px;padding:28px;box-shadow:0 8px 24px rgba(31,82,66,.25)}
+.bignext .lbl{font-size:1.05rem;opacity:.9;font-weight:500}
+.bignext .big{font-size:3.4rem;font-weight:700;margin:6px 0;line-height:1;font-variant-numeric:tabular-nums}
+.bignext .med{font-size:1.5rem;opacity:.97;margin-top:4px}
+.bignext .take{background:#fff;color:var(--pine-deep);border:0;border-radius:14px;padding:16px 30px;
+  font:inherit;font-weight:700;font-size:1.3rem;cursor:pointer;margin-top:18px;min-height:60px;width:100%}
+.bignext .take:hover{background:#F0F7F3}
+
+/* 복용 알약 행: 크게, 상태 색 뚜렷하게 */
+.dose-pill{display:flex;align-items:center;gap:16px;padding:18px 20px;border:2px solid var(--mist);
+  border-radius:16px;margin-bottom:12px;font-size:1.3rem}
+.dose-pill .time{font-weight:700;width:88px;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.dose-pill .nm{flex:1;font-weight:500}
+.dose-pill .st{font-size:1.05rem;font-weight:700;padding:8px 18px;border-radius:99px}
+.dose-pill .st.done{background:var(--pine-mist);color:var(--pine-deep)}
+.dose-pill .st.wait{background:var(--amber-mist);color:#B5762A}
+.dose-pill .st.miss{background:var(--persimmon-mist);color:var(--persimmon)}
+.dose-pill button{border:0;background:var(--pine);color:#fff;border-radius:12px;padding:14px 24px;
+  font:inherit;font-size:1.2rem;font-weight:700;cursor:pointer;min-height:54px}
+.dose-pill button:hover{background:var(--pine-deep)}
+.dose-pill.is-done{background:var(--pine-mist);border-color:var(--pine)}
+
+/* 환자 SOS 큰 버튼 */
+.patient .btn.big-sos{padding:34px;font-size:1.8rem;border-radius:22px;box-shadow:0 7px 0 #B5481E;min-height:auto}
+.patient .btn.big-sos:active{transform:translateY(4px);box-shadow:0 3px 0 #B5481E}
+
+/* 환자 모드에서 헤더 보조설명은 단순하게 */
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(140%);background:var(--ink);
+  color:#fff;padding:14px 24px;border-radius:99px;font-size:.95rem;z-index:90;transition:transform .35s ease;
+  max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+#sosOverlay{position:fixed;inset:0;background:rgba(20,32,27,.92);z-index:80;display:none;place-items:center;padding:20px}
+#sosOverlay.show{display:grid}
+.sos-card{background:var(--paper);border-radius:20px;max-width:760px;width:100%;padding:26px;border-top:8px solid var(--persimmon)}
+.sos-card h2{font-size:1.3rem;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sos-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.sos-pane{border:1px solid var(--mist);border-radius:12px;padding:14px;font-size:.86rem}
+.sos-pane h4{font-size:.82rem;color:var(--ink-soft);margin-bottom:8px}
+.cam-sim{background:var(--night);border-radius:8px;height:130px;display:grid;place-items:center;
+  color:#9FB4A9;font-size:.8rem;position:relative;overflow:hidden}
+.cam-sim::after{content:"● REC";position:absolute;top:8px;right:10px;color:var(--persimmon);font-size:.7rem;animation:pulse 1.2s infinite}
+
+footer{max-width:1480px;margin:0 auto;padding:0 22px 40px;color:var(--ink-soft);font-size:.78rem}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:1180px){
+  .layout.guardian{grid-template-columns:196px 1fr}
+  aside{grid-column:1/-1;position:static}.feed-body{max-height:300px}
+  /* 환자: A4 비율 강제 해제하여 콘텐츠 보장 */
+  .layout.patient{aspect-ratio:auto;min-height:0}
+}
+@media (max-width:760px){
+  .layout.guardian{grid-template-columns:1fr!important;padding:14px 14px 40px}
+  nav.nav-side{position:static;display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;flex-wrap:nowrap}
+  nav.nav-side .group{display:none}
+  nav.nav-side button{width:auto;white-space:nowrap;border:1px solid var(--mist);background:var(--paper)}
+  .grid2,.grid3,.sos-split{grid-template-columns:1fr}
+  .statusline span.hide-m{display:none}
+  /* 환자: 세로 화면 → 메뉴를 상단 가로 스크롤, 본문 아래로 */
+  .layout.patient{grid-template-columns:1fr;margin:14px;border-radius:18px}
+  nav.nav-patient{flex-direction:row;overflow-x:auto;padding:10px;gap:8px}
+  nav.nav-patient button{min-width:78px;min-height:64px;flex:none}
+  .layout.patient main{padding:18px 16px}
+  .p-home-grid{grid-template-columns:1fr}
+  .patient .panel-title{font-size:1.6rem}
+  .bignext .big{font-size:2.6rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ 로그인 ═══════════ -->
+<div id="login">
+  <div class="login-card">
+    <div class="mark">🏠</div>
+    <h1 class="serif">스마트 돌봄 통합 시스템</h1>
+    <p class="sub">사용하실 모드를 선택하고 로그인하세요</p>
+    <div class="role-pick">
+      <button class="role-btn guardian" data-role="guardian" onclick="pickRole(this,'guardian')">
+        <span class="ic">👨‍👩‍👧</span>
+        <span><b>보호자용</b><small>알림 받기 · 홈캠 보기 · 기록 관리</small></span>
+      </button>
+      <button class="role-btn patient" data-role="patient" onclick="pickRole(this,'patient')">
+        <span class="ic">👵</span>
+        <span><b>환자(어르신)용</b><small>복용 알림 · 일정 · 긴급 도움 요청</small></span>
+      </button>
+    </div>
+    <label for="loginId">아이디</label>
+    <input id="loginId" placeholder="예: family01 / care01" value="">
+    <label for="loginPw">비밀번호</label>
+    <input id="loginPw" type="password" placeholder="비밀번호" value="">
+    <button class="go" id="loginGo" disabled onclick="doLogin()">로그인</button>
+    <p class="login-hint">데모: 모드를 고르고 아무 아이디/비밀번호나 입력하면 로그인됩니다.<br>
+      두 모드는 같은 집의 데이터를 공유합니다.</p>
+  </div>
+</div>
+
+<!-- ═══════════ 앱 (로그인 후) ═══════════ -->
+<div class="app" id="app">
+<header>
+  <div class="logo">
+    <div class="mark">🏠</div>
+    <div>
+      <h1>스마트 돌봄 통합 시스템</h1>
+      <small id="headerSub">—</small>
+    </div>
+  </div>
+  <span class="rolebadge" id="roleBadge">—</span>
+  <div class="statusline">
+    <span><span class="dot-live"></span> 기기 상시 가동중</span>
+    <span class="hide-m">📍 서울 자택 (거실 설치)</span>
+    <span id="clock" class="num">--:--:--</span>
+    <button class="logout" onclick="logout()">로그아웃</button>
+  </div>
+</header>
+
+<div class="layout" id="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+  <aside id="aside"></aside>
+</div>
+
+<footer>본 시스템은 프로토타입 시뮬레이션입니다. 복용량·응급처치 정보는 일반 참고용이며, 실제 의료 판단은 반드시 의사·약사·119의 안내를 따르세요. 편의점 안전상비의약품 정보는 보건복지부 지정 13종 기준입니다.</footer>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="sosOverlay" aria-modal="true" role="dialog">
+  <div class="sos-card">
+    <h2>🚨 이머전시 프로토콜 — 119 영상통화 연결됨</h2>
+    <div class="sos-split">
+      <div class="sos-pane">
+        <h4>📹 실시간 환자 영상 송출</h4>
+        <div class="cam-sim">쓰러짐 직전 영상 포함 송출 중…</div>
+        <p style="margin-top:8px" id="sosReason">현재 상황: —</p>
+      </div>
+      <div class="sos-pane">
+        <h4>📋 환자 메디컬 기록 (자동 전송)</h4>
+        <ul class="list" id="sosRecords"></ul>
+      </div>
+    </div>
+    <p style="font-size:.85rem;color:var(--ink-soft)">옆집 비상벨 호출 완료 · 보호자 알림 전송 완료</p>
+    <button class="btn" onclick="closeSOS()">상황 종료 (오버레이 닫기)</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════ 데이터 저장 ════════════════════ */
+const store = {
+  read(k, fb){ try{ const v=localStorage.getItem('care2_'+k); return v?JSON.parse(v):fb; }catch(e){ return this.mem[k]??fb; } },
+  write(k, v){ try{ localStorage.setItem('care2_'+k, JSON.stringify(v)); }catch(e){ this.mem[k]=v; } },
+  mem:{}
+};
+let meds    = store.read('meds', []);
+let records = store.read('records', [
+  {date:'2026-05-02', type:'질환', body:'고혈압 진단 (○○내과)'},
+  {date:'2026-05-20', type:'처방', body:'아모디핀정 5mg 30일분'}
+]);
+let events  = store.read('events', []);
+let doseLog = store.read('doseLog', {}); // {medIdx_time_YYYYMMDD: 'done'|'missed'}
+let notifs  = []; // 세션 알림
+let notifTotal = 0;
+let role = null;
+
+/* ════════════════════ 약 데이터 (편의점 안전상비약 + 일반 처방약) ════════════════════ */
+/* 체중 기반 복용량 추천 — 편의점 안전상비의약품 중심 */
+const OTC = {
+  tylenol500:{name:'타이레놀정 500mg (아세트아미노펜)', mgkg:[10,15], maxSingle:1000, maxDaily:4000, gap:4,
+    note:'성인·청소년 해열·진통'},
+  tylenol160:{name:'타이레놀정 160mg (아세트아미노펜)', mgkg:[10,15], maxSingle:480, maxDaily:2000, gap:4,
+    note:'소아·체중 적은 분'},
+  child_tylenol:{name:'어린이타이레놀현탁액 (32mg/mL)', mgkg:[10,15], maxSingle:480, maxDaily:2000, gap:4,
+    note:'시럽 — mL 환산 안내', isSyrup:true, conc:32},
+  child_brufen:{name:'어린이부루펜시럽 (이부프로펜 20mg/mL)', mgkg:[5,10], maxSingle:300, maxDaily:1000, gap:6,
+    note:'시럽 — mL 환산 안내', isSyrup:true, conc:20},
+  brufen:{name:'부루펜정 (이부프로펜)', mgkg:[5,10], maxSingle:400, maxDaily:1200, gap:6,
+    note:'소염·진통·해열'},
+  penzal:{name:'펜잘큐정 (아세트아미노펜 복합)', mgkg:[10,13], maxSingle:650, maxDaily:3900, gap:4,
+    note:'두통·생리통'}
+};
+/* QR 성분 알리미 — 편의점 상비약 + 처방약 */
+const DRUG_DB = {
+  QR001:{name:'타이레놀정 500mg', comp:'아세트아미노펜', eff:'해열, 두통·치통 등 통증 완화',
+    good:'충분한 물과 함께 복용', bad:'술(간 손상 위험), 다른 아세트아미노펜 함유 감기약과 중복 주의', side:'드물게 발진, 과량 복용 시 간 손상'},
+  QR002:{name:'판콜에이내복액', comp:'아세트아미노펜·클로르페니라민 등 복합', eff:'감기의 제반 증상(콧물·기침·발열) 완화',
+    good:'따뜻한 물, 충분한 휴식', bad:'운전·기계조작(졸음), 음주', side:'졸림, 입마름, 어지러움'},
+  QR003:{name:'판피린큐액', comp:'아세트아미노펜·카페인무수물 등', eff:'감기 몸살, 두통, 발열 완화',
+    good:'충분한 수분 섭취', bad:'커피 등 카페인 과다 동시 섭취', side:'두근거림, 불면, 위장장애'},
+  QR004:{name:'훼스탈플러스정', comp:'판크레아틴·디메티콘 등 소화효소', eff:'소화불량, 식체, 복부 팽만감 완화',
+    good:'식후 즉시 복용', bad:'-', side:'드물게 알레르기, 묽은 변'},
+  QR005:{name:'베아제정', comp:'복합 소화효소제', eff:'과식·소화불량으로 인한 더부룩함 완화',
+    good:'식후 복용, 씹지 말고 삼키기', bad:'-', side:'드물게 위장 불편감'},
+  QR006:{name:'신신파스아렉스', comp:'멘톨·살리실산메틸 등(외용)', eff:'근육통·관절통·타박상 완화(붙이는 파스)',
+    good:'깨끗하고 마른 피부에 부착', bad:'상처·점막 부위 부착 금지', side:'피부 발적, 가려움'},
+  QR007:{name:'아모디핀정 5mg', comp:'암로디핀(혈압강하제)', eff:'고혈압·협심증 치료(처방약)',
+    good:'저염식, 매일 같은 시간 복용', bad:'자몽주스(약효 과도 상승), 과도한 음주', side:'어지러움, 안면 홍조, 발목 부종, 졸림'},
+  QR008:{name:'메트포르민정 500mg', comp:'메트포르민(당뇨병 치료제)', eff:'제2형 당뇨병 혈당 조절(처방약)',
+    good:'식사와 함께 복용(위장장애 감소)', bad:'과도한 음주(젖산산증 위험), 조영제 검사 전후 주의', side:'메스꺼움, 설사, 병용 시 드물게 저혈당'}
+};
+/* 응급 대처 가이드 — 종류 대폭 확대 (출처: 대한간호협회·서울대병원 가정간호 정보 등 참고) */
+const GUIDES = {
+  asthma:{title:'천식 발작', steps:['환자를 편하게 앉히고 몸을 조이는 옷을 풀어줍니다.','흡입기(벤톨린 등)를 4회 흡입시킵니다.','4분 후에도 호전이 없으면 다시 4회 흡입합니다.','그래도 호전이 없으면 즉시 119에 신고합니다.']},
+  hypo:{title:'당뇨 저혈당', steps:['의식이 있으면 사탕·주스 등 당분 15g을 섭취시킵니다.','15분 후 혈당을 재측정합니다.','의식이 없으면 절대 음식을 먹이지 말고 즉시 119에 신고합니다.','환자를 옆으로 눕혀 기도를 확보합니다.']},
+  choke:{title:'기도 폐쇄(질식) — 하임리히법', steps:['말을 못 하거나 숨을 못 쉬면 즉시 119에 신고합니다.','뒤에서 양팔로 허리를 감싸 안습니다.','한 손은 주먹을 쥐어 배꼽과 명치 사이에 댑니다.','다른 손으로 감싸 안쪽·위쪽으로 강하게 밀쳐 올립니다(반복).','1세 미만 영아는 등 두드리기 5회 + 가슴 압박 5회로 대신합니다.']},
+  cpr:{title:'심정지 — 심폐소생술(CPR)', steps:['반응·호흡을 확인하고 즉시 119에 신고, 주변에 도움을 요청합니다.','단단한 바닥에 등을 대고 눕힙니다.','가슴 정중앙(흉골 아래쪽 절반)에 두 손을 깍지 껴 댑니다.','분당 100~120회 속도, 약 5cm 깊이로 강하고 빠르게 압박합니다.','119 도착 또는 환자 회복 시까지 중단 없이 시행합니다.']},
+  burn:{title:'화상', steps:['흐르는 시원한(찬물 아닌) 물에 통증이 가실 때까지 식힙니다.','물집은 터뜨리지 말고, 들러붙은 옷은 억지로 떼지 않습니다.','깨끗한 거즈로 가볍게 덮습니다.','얼음·된장·연고를 함부로 바르지 않습니다.','범위가 넓거나 깊으면 병원·119로 이송합니다.']},
+  bleed:{title:'출혈', steps:['깨끗한 천·거즈로 상처를 직접 강하게 누릅니다.','출혈 부위를 심장보다 높게 올립니다.','거즈가 젖어도 떼지 말고 그 위에 덧댑니다.','지혈이 안 되거나 출혈이 심하면 즉시 119에 신고합니다.']},
+  seizure:{title:'경련·발작', steps:['붙잡거나 억제하지 말고, 주변 위험한 물건을 치웁니다.','머리 아래에 부드러운 것을 받쳐 보호합니다.','조이는 옷을 풀고 고개를 옆으로 돌려 기도를 확보합니다.','입에 어떤 것도 넣지 않습니다.','5분 이상 지속되거나 반복되면 즉시 119에 신고합니다.']},
+  stroke:{title:'뇌졸중 의심', steps:['얼굴 한쪽이 처지는지(웃어보기) 확인합니다.','양팔을 들 때 한쪽이 떨어지는지 확인합니다.','말이 어눌한지 확인합니다.','하나라도 해당되면 발생 시각을 기억하고 즉시 119에 신고합니다.','음식·물을 먹이지 말고 편히 눕혀 둡니다.']},
+  fall:{title:'낙상', steps:['함부로 일으키지 말고 통증·움직임을 확인합니다.','머리를 부딪쳤거나 의식이 흐리면 움직이지 말고 119에 신고합니다.','출혈이 있으면 지혈하고, 변형(골절 의심)이 보이면 고정합니다.','의식·호흡이 없으면 심폐소생술을 시작합니다.']}
+};
+
+/* ════════════════════ 메뉴 구성 ════════════════════ */
+const GUARDIAN_MENU = [
+  {g:'모니터링'},
+  {p:'g_home', ico:'📊', t:'홈 · 실시간 현황'},
+  {p:'g_cam',  ico:'📹', t:'안심 홈캠 (실시간)'},
+  {p:'g_track',ico:'🗺️', t:'동선 · 위치 추정'},
+  {p:'g_behavior',ico:'🧍', t:'행동 인식 (상시)'},
+  {g:'건강 관리'},
+  {p:'g_meds',  ico:'💊', t:'복용 현황'},
+  {p:'g_records',ico:'📋', t:'메디컬 기록'},
+  {g:'설정'},
+  {p:'g_disaster',ico:'🌪️', t:'재난 센서 (상시)'}
+];
+const PATIENT_MENU = [
+  {p:'p_home', ico:'🏠', t:'홈'},
+  {p:'p_meds', ico:'💊', t:'약'},
+  {p:'p_calendar',ico:'📅', t:'일정'},
+  {p:'p_dose', ico:'⚖️', t:'약 용량'},
+  {p:'p_qr',   ico:'🔍', t:'약 정보'},
+  {p:'p_guide',  ico:'🆘', t:'응급'},
+  {p:'p_night',  ico:'💡', t:'안내등'}
+];
+
+/* ════════════════════ 공통 유틸 ════════════════════ */
+function pad(n){ return String(n).padStart(2,'0'); }
+function nowHM(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function todayKey(){ const d=new Date(); return ''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
+setInterval(()=>{ const d=new Date(); const c=document.getElementById('clock');
+  if(c) c.textContent = pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); },1000);
+
+/* 알림: 종류(kind)별 색/배지 구분 — emergency/health/safety/disaster/info */
+const KIND_LABEL = {emergency:'긴급', health:'건강', safety:'안전', disaster:'재난', info:'안내'};
+function notifyGuardian(msg, kind='info'){
+  notifs.unshift({msg, kind, time:nowHM()});
+  notifTotal++;
+  renderFeed();
+}
+let feedFilter = 'all';
+function renderFeed(){
+  const body = document.getElementById('feedBody');
+  if(!body) return;
+  const list = feedFilter==='all' ? notifs : notifs.filter(n=>n.kind===feedFilter);
+  body.innerHTML = list.length ? '' :
+    '<div class="empty">표시할 알림이 없습니다. 기기가 이상 상황을 감지하면 종류별 색으로 표시됩니다.</div>';
+  list.forEach(n=>{
+    const div = document.createElement('div');
+    div.className = 'notif kind-'+n.kind;
+    div.innerHTML = `<div style="flex:1"><span class="badge">${KIND_LABEL[n.kind]}</span><br>${n.msg}
+      <span class="t num">${n.time}</span></div>`;
+    body.appendChild(div);
+  });
+  const c = document.getElementById('notifCount');
+  if(c){ const urgent = notifs.filter(n=>n.kind==='emergency'||n.kind==='disaster').length;
+    c.textContent = urgent; c.style.display = urgent? 'inline-block':'none'; }
+}
+let toastTimer;
+let voiceEnabled=true;
+function speak(msg){
+  const t = document.getElementById('toast');
+  if(t){ t.textContent='🔊 '+msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3800); }
+  const log = document.getElementById('voiceLog');
+  if(log){ if(log.querySelector('.empty')) log.innerHTML='';
+    const line=document.createElement('div'); line.className='line'; line.textContent=msg;
+    log.prepend(line); while(log.children.length>4) log.removeChild(log.lastChild); }
+  // 실제 음성 합성 (브라우저 TTS)
+  try{
+    if(voiceEnabled && window.speechSynthesis){
+      const u=new SpeechSynthesisUtterance(msg);
+      u.lang='ko-KR'; u.rate=0.95; u.pitch=1;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+
+/* ════════════════════ 로그인 ════════════════════ */
+let pendingRole = null;
+function pickRole(btn, r){
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  pendingRole = r;
+  const id = document.getElementById('loginId');
+  if(!id.value) id.value = r==='guardian' ? 'family01' : 'care01';
+  checkLogin();
+}
+['loginId','loginPw'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', checkLogin);
+  document.getElementById(id).addEventListener('keydown', e=>{ if(e.key==='Enter' && !document.getElementById('loginGo').disabled) doLogin(); });
+});
+function checkLogin(){
+  const ok = pendingRole && document.getElementById('loginId').value.trim() && document.getElementById('loginPw').value;
+  document.getElementById('loginGo').disabled = !ok;
+}
+function doLogin(){
+  role = pendingRole;
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.add('show');
+  buildUI();
+}
+function logout(){
+  role=null; pendingRole=null;
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login').classList.remove('hidden');
+  document.getElementById('loginPw').value='';
+  document.getElementById('loginGo').disabled=true;
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('sel'));
+}
+
+/* ════════════════════ UI 빌드 ════════════════════ */
+function buildUI(){
+  const layout = document.getElementById('layout');
+  const nav = document.getElementById('nav');
+  const main = document.getElementById('main');
+  const aside = document.getElementById('aside');
+  const badge = document.getElementById('roleBadge');
+  const hsub = document.getElementById('headerSub');
+
+  if(role==='guardian'){
+    layout.className='layout guardian';
+    badge.className='rolebadge g'; badge.textContent='👨‍👩‍👧 보호자용';
+    hsub.textContent='보호자 모드 · 알림과 홈캠 중심';
+    nav.style.display=''; nav.className='nav-side'; aside.style.display='';
+    buildMenu(nav, GUARDIAN_MENU);
+    main.innerHTML = GUARDIAN_PANELS;
+    aside.innerHTML = ASIDE_HTML;
+  } else {
+    layout.className='layout patient';
+    badge.className='rolebadge p'; badge.textContent='👵 환자(어르신)용';
+    hsub.textContent='환자 모드 · 복용 알림과 긴급 호출 중심';
+    nav.style.display=''; nav.className='nav-patient'; aside.style.display='none';
+    buildMenu(nav, PATIENT_MENU);
+    main.innerHTML = PATIENT_PANELS;
+  }
+  // 첫 패널 활성화
+  const first = nav.querySelector('button');
+  if(first) first.classList.add('active');
+  const firstPanel = main.querySelector('.panel');
+  if(firstPanel) firstPanel.classList.add('show');
+
+  initAfterRender();
+}
+function buildMenu(nav, items){
+  nav.innerHTML='';
+  items.forEach(it=>{
+    if(it.g){ const d=document.createElement('div'); d.className='group'; d.textContent=it.g; nav.appendChild(d); }
+    else{ const b=document.createElement('button'); b.dataset.p=it.p;
+      b.innerHTML=`<span class="ico">${it.ico}</span>${it.t}`;
+      b.onclick=()=>{
+        nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        document.querySelectorAll('#main .panel').forEach(p=>p.classList.remove('show'));
+        document.getElementById('panel-'+it.p).classList.add('show');
+      };
+      nav.appendChild(b); }
+  });
+}
+
+/* ════════════════════ 사이드 (보호자 전용 알림 피드) ════════════════════ */
+const ASIDE_HTML = `
+<div class="feed">
+  <div class="feed-head"><h2>📱 보호자 알림</h2><span class="count" id="notifCount">0</span></div>
+  <div class="feed-filter" id="feedFilter">
+    <button class="on" data-f="all">전체</button>
+    <button data-f="emergency">🟠 긴급</button>
+    <button data-f="health">🔵 건강</button>
+    <button data-f="safety">🟣 안전</button>
+    <button data-f="disaster">🔴 재난</button>
+    <button data-f="info">🟢 안내</button>
+  </div>
+  <div class="feed-body" id="feedBody"><div class="empty">기기가 상시 가동 중입니다. 이상 상황이 감지되면 종류별 색으로 알림이 표시됩니다.</div></div>
+</div>
+<div class="voicebox"><h2>🔊 기기 음성 안내</h2><div id="voiceLog"><span class="empty" style="padding:0">기기가 말하는 내용이 표시됩니다.</span></div></div>`;
+
+/* ════════════════════ 보호자용 패널 ════════════════════ */
+const GUARDIAN_PANELS = `
+<section class="panel" id="panel-g_home">
+  <div class="panel-title serif">우리 집, 지금 이 순간</div>
+  <div class="panel-sub">모든 센서가 상시 가동되며, 이상 상황은 우측 알림에 종류별 색으로 표시됩니다.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>📹 거실 홈캠 <span class="tag live">LIVE</span></h3>
+      <div class="camview" id="homeCamMini">
+        <div class="cam-badge">거실 CAM</div>
+        <canvas id="camCanvasMini" width="480" height="300"></canvas>
+        <div class="cam-ts" id="camTsMini">--:--:--</div>
+      </div>
+      <button class="btn ghost" onclick="goPanel('g_cam')">전체 화면으로 보기 →</button>
+    </div>
+    <div class="card">
+      <h3>오늘 요약</h3>
+      <div class="metrics">
+        <div class="metric ok"><div class="mv num" id="m-meds">0/0</div><div class="ml">약 복용</div></div>
+        <div class="metric ok"><div class="mv num" id="m-alerts">0</div><div class="ml">전체 알림</div></div>
+        <div class="metric ok"><div class="mv num" id="m-events">0</div><div class="ml">7일내 일정</div></div>
+        <div class="metric ok" id="m-airbox"><div class="mv">정상</div><div class="ml">실내 공기</div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="dose-pill" style="margin:0">
+          <span style="font-size:1.4rem">🧍</span>
+          <div><b id="liveLoc">거실</b><br><small id="liveState" style="color:var(--ink-soft)">상태 분석 중…</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>최근 행동 인식 로그 <span class="tag live">상시 분석</span></h3>
+    <ul class="list" id="behaviorLogMini"></ul>
+  </div>
+</section>
+
+<section class="panel" id="panel-g_cam">
+  <div class="panel-title serif">안심 홈캠</div>
+  <div class="panel-sub">거실에 설치된 카메라 영상을 실시간으로 확인합니다. (보호자 전용)</div>
+  <div class="card">
+    <h3>거실 실시간 영상 <span class="tag live">LIVE</span></h3>
+    <div class="camview" id="homeCamFull">
+      <div class="cam-badge" id="camBadgeFull">거실 CAM · 1080p</div>
+      <canvas id="camCanvasFull" width="800" height="500"></canvas>
+      <video id="camVideoFull" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:none"></video>
+      <div class="cam-ts" id="camTsFull">--:--:--</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="webcamBtn" onclick="toggleWebcam()">📷 실제 웹캠 켜기</button>
+      <button class="btn ghost" id="camToggleBtn" onclick="toggleCam()">⏸ 일시정지</button>
+      <button class="btn ghost" onclick="speak('홈캠 스냅샷을 보호자 휴대폰에 저장했습니다.');notifyGuardian('홈캠 스냅샷이 저장되었습니다.','info')">📸 스냅샷 저장</button>
+    </div>
+    <div class="result" id="webcamNote"></div>
+    <p style="font-size:.82rem;color:var(--ink-soft);margin-top:12px">※ 카메라는 거실에만 설치되어 있습니다. 대상자가 거실을 벗어나면 동선 추정으로 위치를 안내합니다.</p>
+  </div>
+</section>
+
+<section class="panel" id="panel-g_track">
+  <div class="panel-title serif">동선 · 위치 추정</div>
+  <div class="panel-sub">기기는 거실에 설치되어 있어, 거실에서 <b>어느 방향으로 나갔는지</b>를 보고 다른 공간의 위치를 추정합니다.</div>
+  <div class="card" style="padding:14px">
+    <div class="floorwrap">
+      <svg id="floorplan" viewBox="0 0 640 340" width="100%" role="img" aria-label="집 평면도">
+        <g font-size="13" fill="#9FB4A9">
+          <rect x="20" y="20" width="300" height="200" rx="10" fill="#243A30" stroke="#3A5448" stroke-width="2"/>
+          <rect x="330" y="20" width="180" height="130" rx="10" fill="#1E2F27" stroke="#3A5448"/>
+          <rect x="330" y="160" width="180" height="160" rx="10" fill="#1E2F27" stroke="#3A5448"/>
+          <rect x="520" y="20" width="100" height="130" rx="10" fill="#1E2F27" stroke="#3A5448"/>
+          <rect x="20" y="230" width="140" height="90" rx="10" fill="#1E2F27" stroke="#3A5448"/>
+          <text x="40" y="44" fill="#7BE0B8">거실 📹</text>
+          <text x="40" y="60" font-size="10">(기기 설치)</text>
+          <text x="350" y="46">주방 →</text>
+          <text x="350" y="186">안방 →</text>
+          <text x="540" y="46">화장실 →</text>
+          <text x="40" y="256">현관 🚪</text>
+        </g>
+        <path id="escapeRoute" d="M170,120 L80,275" fill="none" stroke="#DD5A2A" stroke-width="5"
+          stroke-dasharray="10 9" stroke-linecap="round" opacity="0"/>
+        <circle id="guideLight" cx="0" cy="0" r="0" fill="#DFA13B" opacity="0"/>
+        <g id="personDot" transform="translate(170,120)">
+          <circle r="16" fill="#2C6E58" opacity=".3"><animate attributeName="r" values="12;20;12" dur="2.4s" repeatCount="indefinite"/></circle>
+          <circle r="8" fill="#5BC79E"/>
+        </g>
+      </svg>
+      <div class="caption">
+        <span>추정 위치 <b id="curRoomLabel">거실</b></span>
+        <span>이동 상태 <b id="moveState">안정</b></span>
+        <span>🟢 = 대상자 · 🟠 점선 = 대피로</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>위치 추정 로그 <span class="tag live">상시</span></h3>
+    <p style="font-size:.85rem;color:var(--ink-soft)">거실 카메라가 대상자가 어느 출입구로 나갔는지 감지해 다음 공간을 추정합니다.</p>
+    <ul class="list" id="trackLog"></ul>
+  </div>
+</section>
+
+<section class="panel" id="panel-g_behavior">
+  <div class="panel-title serif">행동 인식 (상시 가동)</div>
+  <div class="panel-sub">재실 여부, 모서리 충돌·낙상 위험을 항상 분석합니다. 위험 동작이 감지되면 자동으로 알림이 발송됩니다.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>현재 상태 <span class="tag live">실시간</span></h3>
+      <div class="metrics">
+        <div class="metric ok" id="b-presence"><div class="mv">재실</div><div class="ml">재실 여부</div></div>
+        <div class="metric ok" id="b-motion"><div class="mv">정상</div><div class="ml">움직임 분석</div></div>
+        <div class="metric ok" id="b-gait"><div class="mv num">0.80</div><div class="ml">보행속도 m/s</div></div>
+      </div>
+      <p style="font-size:.82rem;color:var(--ink-soft);margin-top:12px">AI가 움직임을 학습해 평소 패턴과 비교하고, 넘어짐 전조(보행 속도 저하)를 자동 감지합니다.</p>
+    </div>
+    <div class="card">
+      <h3>보행 속도 추이</h3>
+      <div id="gaitBars"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>행동 인식 로그</h3>
+    <ul class="list" id="behaviorLog"></ul>
+  </div>
+</section>
+
+<section class="panel" id="panel-g_meds">
+  <div class="panel-title serif">복용 현황</div>
+  <div class="panel-sub">환자가 등록한 약과 오늘 복용 여부를 확인합니다. 약을 놓치면 자동으로 시간이 재조정됩니다.</div>
+  <div class="card">
+    <h3>오늘 복용 스케줄</h3>
+    <div id="gDoseSchedule"></div>
+  </div>
+  <div class="card">
+    <h3>등록된 약 목록</h3>
+    <ul class="list" id="gMedList"></ul>
+  </div>
+</section>
+
+<section class="panel" id="panel-g_records">
+  <div class="panel-title serif">메디컬 기록</div>
+  <div class="panel-sub">수술·질환·처방 기록을 보호자가 관리하고 병원·약국에 전달할 수 있습니다.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>기록 추가</h3>
+      <label>날짜</label><input type="date" id="recDate">
+      <label>종류</label><select id="recType"><option>처방</option><option>복용</option><option>질환</option><option>수술</option></select>
+      <label>내용</label><textarea id="recBody" rows="3" placeholder="예: ○○내과 — 혈압약 30일분 처방"></textarea>
+      <button class="btn" onclick="addRecord()">기록 저장</button>
+      <button class="btn ghost" onclick="sendRecords()">📤 병원·약국에 전달</button>
+    </div>
+    <div class="card"><h3>보관 중인 기록</h3><ul class="list" id="recList"></ul></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-g_disaster">
+  <div class="panel-title serif">재난 센서 (상시 가동)</div>
+  <div class="panel-sub">가스·일산화탄소·냄새 센서가 항상 작동합니다. 위험 수치가 감지되면 자동 경보·신고하고 보호자에게 알립니다.</div>
+  <div class="card">
+    <h3>실내 센서 실시간 <span class="tag live">상시</span></h3>
+    <div class="metrics">
+      <div class="metric ok" id="g-co"><div class="mv num">— ppm</div><div class="ml">일산화탄소 (한계 50)</div></div>
+      <div class="metric ok" id="g-lng"><div class="mv num">— %</div><div class="ml">가연성 가스 (한계 1.0)</div></div>
+      <div class="metric ok" id="g-smell"><div class="mv">—</div><div class="ml">이상 냄새</div></div>
+    </div>
+    <div class="result" id="sensorResult"></div>
+  </div>
+  <div class="card">
+    <h3>화재 대응 테스트</h3>
+    <p style="font-size:.85rem;color:var(--ink-soft)">위치 파악 → 경보 → 119 신고 → 바닥 라이트 대피로 안내 순으로 진행됩니다. (동선 패널 평면도에 대피로 표시)</p>
+    <button class="btn danger" onclick="fireDrill()">🔥 화재 발생 시뮬레이션</button>
+    <div class="result alert" id="fireResult"></div>
+  </div>
+</section>`;
+
+/* ════════════════════ 환자용 패널 ════════════════════ */
+const PATIENT_PANELS = `
+<section class="panel" id="panel-p_home">
+  <div class="panel-title serif">안녕하세요 👋</div>
+  <div class="panel-sub">다음 드실 약과 오늘 일정입니다.</div>
+  <div class="p-home-grid">
+    <div class="col-left">
+      <div class="bignext" id="nextDoseBox">
+        <div class="lbl">⏰ 다음 드실 약</div>
+        <div class="big" id="nextDoseTime">—</div>
+        <div class="med" id="nextDoseMed">등록된 약이 없습니다</div>
+        <button class="take" id="nextDoseTake" onclick="takeNextDose()">✅ 방금 먹었어요</button>
+      </div>
+      <button class="btn big-sos" onclick="triggerSOS('환자 홈 긴급 호출')">🚨 도움이<br>필요해요</button>
+      <p style="font-size:1rem;color:var(--ink-soft);text-align:center;line-height:1.7">
+        🎤 “도와줘”라고 말해도 되고<br>👆 위 버튼을 눌러도 됩니다</p>
+    </div>
+    <div class="col-right">
+      <div class="card">
+        <h3>💊 오늘 드실 약</h3>
+        <div id="pDoseSchedule"></div>
+      </div>
+      <div class="card">
+        <h3>📅 다가오는 일정</h3>
+        <ul class="list" id="pUpcoming"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="panel-p_meds">
+  <div class="panel-title serif">약 알리미</div>
+  <div class="panel-sub">드시는 약을 등록하면 시간에 맞춰 알려드리고 기기에서 약이 나옵니다.</div>
+  <div class="card">
+    <h3>약 등록</h3>
+    <label>약 이름</label><input id="medName" placeholder="예: 혈압약">
+    <label>복용 방식</label>
+    <select id="medType" onchange="toggleMedType()">
+      <option value="fixed">하루 정해진 횟수</option>
+      <option value="interval">일정 시간 간격</option>
+    </select>
+    <div id="medFixedBox">
+      <label>하루 몇 번 드시나요?</label>
+      <select id="medCount">
+        <option value="1">1번 (아침)</option>
+        <option value="2">2번 (아침·저녁)</option>
+        <option value="3" selected>3번 (아침·점심·저녁)</option>
+      </select>
+      <p style="font-size:.85rem;color:var(--ink-soft);margin-top:6px">⏱ 기본 시간: 아침 08:00 · 점심 13:00 · 저녁 19:00</p>
+    </div>
+    <div id="medIntervalBox" style="display:none">
+      <label>몇 시간마다 드시나요?</label>
+      <input type="number" id="medInterval" value="6" min="1" max="24">
+    </div>
+    <label>취침 시간</label><input type="time" id="medSleep" value="22:00">
+    <button class="btn" onclick="addMed()">약 등록하기</button>
+  </div>
+  <div class="card">
+    <h3>오늘 복용 스케줄</h3>
+    <div id="pMedSchedule"></div>
+    <button class="btn" onclick="ringDoseAlarm()">🔔 복용 알람 울려보기 (소리)</button>
+    <button class="btn ghost" onclick="missedDose(true)">😴 약을 놓쳤어요 — 시간 다시 정하기</button>
+    <div class="result" id="missedResult"></div>
+  </div>
+  <div class="card"><h3>등록된 약</h3><ul class="list" id="medList"></ul></div>
+</section>
+
+<section class="panel" id="panel-p_dose">
+  <div class="panel-title serif">복용량 추천</div>
+  <div class="panel-sub">편의점에서 파는 상비약의 복용량을 체중에 맞춰 알려드립니다.</div>
+  <div class="card">
+    <h3>상비약 복용량 계산</h3>
+    <label>약 선택 (편의점 안전상비의약품)</label>
+    <select id="dDrug"></select>
+    <label>체중 (kg)</label><input type="number" id="dWeight" min="3" max="200" placeholder="예: 60">
+    <button class="btn" onclick="recommendDose()">복용량 계산하기</button>
+    <div class="result" id="doseResult"></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-p_qr">
+  <div class="panel-title serif">약 성분 알리미</div>
+  <div class="panel-sub">약봉지의 QR코드를 기기에 비추면 어떤 약인지 음성과 화면으로 설명해 드립니다.</div>
+  <div class="card">
+    <h3>QR코드 인식</h3>
+    <label>약봉지 QR코드 스캔 (시뮬레이션)</label>
+    <select id="qrSelect"></select>
+    <button class="btn" onclick="scanQR()">QR 인식하기</button>
+    <div class="result" id="qrResult"></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-p_calendar">
+  <div class="panel-title serif">음성 캘린더</div>
+  <div class="panel-sub">말로 일정을 등록하고, 말이 어려우시면 화면을 눌러 입력할 수 있습니다.</div>
+  <div class="card">
+    <h3>일정 등록</h3>
+    <label>입력 방식</label>
+    <select id="evMode"><option value="voice">🎤 음성으로</option><option value="touch">⌨️ 화면 눌러서 (말이 어려운 분)</option></select>
+    <label>무슨 일정인가요?</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="evName" placeholder="예: 보건소 검진" style="flex:1">
+      <button class="btn" style="margin-top:0;white-space:nowrap" onclick="startVoice('evName')">🎤 말하기</button>
+    </div>
+    <label>언제인가요?</label><input type="date" id="evDate">
+    <button class="btn" onclick="addEvent()">일정 저장</button>
+    <div class="result" id="voiceNote"></div>
+  </div>
+  <div class="card">
+    <h3>일정 물어보기</h3>
+    <label>🎤 “___ 언제야? 며칠 남았어?”</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="evQuery" placeholder="일정 이름 일부 — 예: 검진" style="flex:1">
+      <button class="btn" style="margin-top:0;white-space:nowrap" onclick="startVoice('evQuery', true)">🎤 말하기</button>
+    </div>
+    <button class="btn" onclick="askEvent()">물어보기</button>
+    <div class="result" id="evAnswer"></div>
+    <label style="margin-top:18px">등록된 일정</label><ul class="list" id="evList"></ul>
+  </div>
+</section>
+
+<section class="panel" id="panel-p_guide">
+  <div class="panel-title serif">응급 대처법</div>
+  <div class="panel-sub">위급할 때 어떻게 해야 하는지 영상과 글로 안내합니다. 보호자가 항목을 추가할 수 있습니다.</div>
+  <div class="card">
+    <h3>대처법 선택</h3>
+    <label>어떤 상황인가요?</label>
+    <select id="guideSel"></select>
+    <button class="btn" onclick="showGuide()">▶ 대처법 보기</button>
+    <div class="result" id="guideResult"></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-p_night">
+  <div class="panel-title serif">밤 안내등</div>
+  <div class="panel-sub">밤·새벽에 일어나시면 어둡지 않게 불을 밝혀드리고, 위험한 곳을 비춰드립니다.</div>
+  <div class="card">
+    <h3>밝기 미리보기</h3>
+    <label>사람과의 거리 — <b id="nDistV" class="num">3.0</b> m</label>
+    <input type="range" id="nDist" min="0.5" max="8" step="0.1" value="3" oninput="calcLight()">
+    <label>주변 밝기 — <b id="nLuxV" class="num">2</b> lux</label>
+    <input type="range" id="nLux" min="0" max="40" step="1" value="2" oninput="calcLight()">
+    <div class="result show" id="lightResult"></div>
+  </div>
+  <div class="card">
+    <h3>새벽 이동 안내</h3>
+    <p style="font-size:.92rem;color:var(--ink-soft)">기기는 <b>오전(낮)에 거실을 미리 분석</b>해 뾰족한 모서리·바닥 장애물 위치를 기억해 둡니다. 밤에 움직이면 그 위험한 곳을 특수광으로 비춰 알려드립니다.</p>
+    <button class="btn ghost" onclick="morningScan()">☀️ 오전 거실 분석 실행</button>
+    <button class="btn" onclick="nightWalk()">🌙 새벽에 일어났을 때</button>
+    <div class="result" id="nightResult"></div>
+  </div>
+</section>`;
+
+/* ════════════════════ 렌더 후 초기화 ════════════════════ */
+let camTimer=null, camOn=true, monitorTimer=null, sensorTimer=null, gaitTimer=null;
+function goPanel(p){
+  const btn = document.querySelector(`#nav button[data-p="${p}"]`);
+  if(btn) btn.click();
+}
+function initAfterRender(){
+  // 셀렉트 채우기
+  fillSelect('dDrug', OTC, k=>OTC[k].name);
+  fillSelect('qrSelect', DRUG_DB, k=>k+' — '+DRUG_DB[k].name);
+  fillSelect('guideSel', GUIDES, k=>GUIDES[k].title);
+  const rd = document.getElementById('recDate'); if(rd) rd.valueAsDate=new Date();
+
+  // 알림 필터
+  const ff = document.getElementById('feedFilter');
+  if(ff) ff.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    ff.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); feedFilter=b.dataset.f; renderFeed();
+  });
+
+  renderMeds(); renderRecords(); renderEvents(); renderDoseSchedules();
+  if(role==='patient') renderPatientHome();
+  calcLightSafe();
+  renderFeed();
+
+  // 상시 가동 시작
+  startLiveSystems();
+}
+function fillSelect(id, obj, labelFn){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML='';
+  Object.keys(obj).forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=labelFn(k); el.appendChild(o); });
+}
+
+/* ════════════════════ 홈캠 (Canvas 의사 영상) ════════════════════ */
+let camPhase=0, camLoc='거실';
+function drawCam(canvas){
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d'); const W=canvas.width, H=canvas.height;
+  // 거실 배경
+  ctx.fillStyle='#0E1814'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#16241D'; ctx.fillRect(0,H*0.62,W,H*0.38); // 바닥
+  // 소파
+  ctx.fillStyle='#2A3A30'; ctx.fillRect(W*0.05,H*0.45,W*0.32,H*0.22);
+  ctx.fillStyle='#34463A'; ctx.fillRect(W*0.05,H*0.40,W*0.32,H*0.08);
+  // 탁자
+  ctx.fillStyle='#3A2E22'; ctx.fillRect(W*0.45,H*0.58,W*0.18,H*0.10);
+  // TV
+  ctx.fillStyle='#05080A'; ctx.fillRect(W*0.70,H*0.30,W*0.24,H*0.22);
+  ctx.strokeStyle='#2A3A30'; ctx.strokeRect(W*0.70,H*0.30,W*0.24,H*0.22);
+  // 사람 (거실에 있을 때만, 천천히 walk)
+  if(camLoc==='거실'){
+    const t=camPhase*0.05;
+    const px=W*0.40 + Math.sin(t)*W*0.18;
+    const py=H*0.56;
+    ctx.fillStyle='#5BC79E';
+    ctx.beginPath(); ctx.arc(px,py-46,11,0,7); ctx.fill();          // 머리
+    ctx.fillRect(px-9,py-36,18,34);                                  // 몸통
+    const leg=Math.sin(t*3)*5;
+    ctx.fillRect(px-8,py-2,6,20+leg); ctx.fillRect(px+2,py-2,6,20-leg); // 다리
+  } else {
+    ctx.fillStyle='#5C7468'; ctx.font='16px Noto Sans KR';
+    ctx.textAlign='center';
+    ctx.fillText(`대상자가 ${camLoc}(으)로 이동 — 추정 위치 표시 중`, W/2, H*0.5);
+    ctx.textAlign='left';
+  }
+  camPhase++;
+}
+function startCam(){
+  camOn=true;
+  if(camTimer) clearInterval(camTimer);
+  camTimer=setInterval(()=>{
+    if(!camOn) return;
+    drawCam(document.getElementById('camCanvasMini'));
+    drawCam(document.getElementById('camCanvasFull'));
+    const d=new Date(); const ts=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+    const a=document.getElementById('camTsMini'), b=document.getElementById('camTsFull');
+    if(a)a.textContent=ts; if(b)b.textContent=ts;
+  },120);
+}
+function toggleCam(){
+  camOn=!camOn;
+  const btn=document.getElementById('camToggleBtn');
+  if(btn) btn.textContent = camOn? '⏸ 일시정지' : '▶ 재생';
+}
+
+let webcamStream=null;
+async function toggleWebcam(){
+  const video=document.getElementById('camVideoFull');
+  const canvas=document.getElementById('camCanvasFull');
+  const btn=document.getElementById('webcamBtn');
+  const badge=document.getElementById('camBadgeFull');
+  const note=document.getElementById('webcamNote');
+  if(!video) return;
+
+  if(webcamStream){
+    webcamStream.getTracks().forEach(t=>t.stop());
+    webcamStream=null;
+    video.srcObject=null;
+    video.style.display='none';
+    canvas.style.display='';
+    btn.textContent='📷 실제 웹캠 켜기';
+    if(badge) badge.textContent='거실 CAM · 1080p';
+    note.className='result'; note.classList.remove('show');
+    speak('가상 거실 영상으로 돌아갑니다.');
+    return;
+  }
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    note.className='result alert show';
+    note.innerHTML='⚠ 이 브라우저에서는 카메라를 쓸 수 없습니다. 파일을 직접 열거나(https) 최신 크롬·엣지에서 열어 주세요.';
+    return;
+  }
+  try{
+    webcamStream=await navigator.mediaDevices.getUserMedia({video:true, audio:false});
+    video.srcObject=webcamStream;
+    video.style.display='';
+    canvas.style.display='none';
+    btn.textContent='📷 웹캠 끄기 (가상으로)';
+    if(badge) badge.textContent='실제 웹캠 · LIVE';
+    note.className='result show';
+    note.innerHTML='✅ 노트북 웹캠이 연결되었습니다. (이 영상은 같은 기기 안에서만 표시되며 어디로도 전송되지 않습니다.)';
+    speak('실제 웹캠 영상으로 전환했습니다.');
+    notifyGuardian('보호자가 실시간 웹캠 영상을 확인 중입니다.','info');
+  }catch(err){
+    note.className='result alert show';
+    if(err && err.name==='NotAllowedError'){
+      note.innerHTML='⚠ 카메라 권한이 거부되었습니다. 주소창 옆 카메라 아이콘에서 허용으로 바꿔 주세요.';
+    } else if(location.protocol==='file:'){
+      note.innerHTML='⚠ 카메라가 차단되었습니다. 일부 브라우저는 파일을 직접 열면(file://) 카메라를 막습니다. 크롬에서 열거나 간단한 로컬 서버로 띄워 보세요.';
+    } else {
+      note.innerHTML='⚠ 카메라를 켤 수 없습니다: '+(err&&err.message?err.message:'알 수 없는 오류');
+    }
+  }
+}
+
+/* ════════════════════ 상시 가동 시스템 (동선·행동·재난) ════════════════════ */
+const EXITS = {주방:'주방 →', 안방:'안방 →', 화장실:'화장실 →', 현관:'현관 🚪'};
+const ROOM_POS = {거실:[170,120], 주방:[420,85], 안방:[420,240], 화장실:[570,85], 현관:[90,275]};
+let curRoom='거실', normalSpeed=0.8, gaitHistory=[];
+function moveDot(room){
+  curRoom=room; camLoc=room;
+  const [x,y]=ROOM_POS[room]||ROOM_POS['거실'];
+  const dot=document.getElementById('personDot');
+  if(dot){ dot.style.transition='transform 1s ease'; dot.setAttribute('transform',`translate(${x},${y})`); }
+  const lbl=document.getElementById('curRoomLabel'); if(lbl) lbl.textContent=room;
+  const live=document.getElementById('liveLoc'); if(live) live.textContent=room;
+}
+function setMoveState(s){ const e=document.getElementById('moveState'); if(e)e.textContent=s;
+  const e2=document.getElementById('liveState'); if(e2)e2.textContent=s; }
+function addLog(listId, icon, html){
+  const ul=document.getElementById(listId); if(!ul) return;
+  if(ul.querySelector('.empty')) ul.innerHTML='';
+  const li=document.createElement('li');
+  li.innerHTML=`<span>${icon}</span><div>${html}</div><span class="when num">${nowHM()}</span>`;
+  ul.prepend(li);
+  while(ul.children.length>8) ul.removeChild(ul.lastChild);
+}
+function logBehavior(icon, html, mirror){
+  addLog('behaviorLog', icon, html);
+  if(mirror) addLog('behaviorLogMini', icon, html);
+}
+
+const CHILD_EVENTS=[
+  {txt:'위험물(칼 등)에 손을 뻗음', kind:'danger'},
+  {txt:'창밖으로 물건을 던지려 함', kind:'danger'},
+  {txt:'집을 어지럽히는 행동', kind:'warn'},
+  {txt:'아이용 침대 난간을 넘어가려 함', kind:'bed'},
+  {txt:'거실에서 안전하게 놀이/휴식 중', kind:'safe'},
+  {txt:'가구 모서리를 향해 빠르게 이동', kind:'corner'}
+];
+
+/* 상시 가동: 12초마다 행동·동선 분석, 8초마다 보행 속도, 15초마다 센서 */
+function startLiveSystems(){
+  startCam();
+  // 초기 1회 즉시 실행
+  liveBehaviorTick(); liveGaitTick(); liveSensorTick();
+  if(monitorTimer) clearInterval(monitorTimer);
+  if(gaitTimer) clearInterval(gaitTimer);
+  if(sensorTimer) clearInterval(sensorTimer);
+  monitorTimer=setInterval(liveBehaviorTick, 12000);
+  gaitTimer=setInterval(liveGaitTick, 8000);
+  sensorTimer=setInterval(liveSensorTick, 15000);
+  // 자동 복용 점검(약 놓침 자동 재조정): 30초마다
+  setInterval(autoCheckDoses, 30000);
+  setTimeout(autoCheckDoses, 4000);
+}
+
+/* 동선 + 행동 인식 (항상 가동, 움직임 감지 기반) */
+function liveBehaviorTick(){
+  const moved = Math.random()>0.45;
+  if(moved && curRoom==='거실'){
+    // 거실에서 어느 방향으로 나갔는지 → 그 공간으로 추정
+    const dirs=Object.keys(EXITS);
+    const dest=dirs[Math.floor(Math.random()*dirs.length)];
+    addLog('trackLog','🚶', `거실 카메라: 대상자가 <b>${EXITS[dest]}</b> 방향 출입구로 나감 → 현재 <b>${dest}</b>에 있을 것으로 추정`);
+    logBehavior('🚶', `거실을 벗어나 <b>${dest}</b> 방향으로 이동 감지`, true);
+    moveDot(dest); setMoveState(`${dest} 추정`);
+  } else if(moved && curRoom!=='거실'){
+    addLog('trackLog','↩️', `대상자가 <b>${curRoom}</b>에서 거실로 복귀 감지`);
+    moveDot('거실'); setMoveState('거실 (카메라 시야 내)');
+  } else {
+    // 거실 내 행동 분석
+    const ev=CHILD_EVENTS[Math.floor(Math.random()*CHILD_EVENTS.length)];
+    handleBehaviorEvent(ev);
+  }
+  // 재실 여부 갱신
+  const presence=document.getElementById('b-presence');
+  if(presence){ const home=curRoom!=='현관';
+    presence.className='metric '+(home?'ok':'warn');
+    presence.querySelector('.mv').textContent = home?'재실':'외출 가능'; }
+}
+function handleBehaviorEvent(ev){
+  const motion=document.getElementById('b-motion');
+  if(ev.kind==='danger'){
+    logBehavior('🚨', ev.txt, true);
+    speak('위험해요! 만지면 안 돼요!');
+    notifyGuardian('위험 행동 감지: '+ev.txt, 'safety');
+    if(motion){motion.className='metric bad'; motion.querySelector('.mv').textContent='위험';}
+  } else if(ev.kind==='warn'){
+    logBehavior('⚠️', ev.txt, true);
+    notifyGuardian('행동 알림: '+ev.txt, 'safety');
+    if(motion){motion.className='metric warn'; motion.querySelector('.mv').textContent='주의';}
+  } else if(ev.kind==='bed'){
+    logBehavior('🛏️', ev.txt+' <small>→ 경고음 출력(넘어감 예방)</small>', true);
+    if(Math.random()>0.5){ logBehavior('🚨','난간을 넘어감!',true);
+      notifyGuardian('유아가 침대 난간을 넘어갔습니다. 즉시 확인하세요!','safety'); }
+  } else if(ev.kind==='corner'){
+    logBehavior('📐', ev.txt+' <small>→ 모서리 충돌 사전 경고 음성</small>', true);
+    speak('앞에 가구 모서리가 있어요. 부딪히지 않게 조심하세요!');
+    if(motion){motion.className='metric warn'; motion.querySelector('.mv').textContent='주의';}
+  } else {
+    logBehavior('🙂', ev.txt, false);
+    if(motion){motion.className='metric ok'; motion.querySelector('.mv').textContent='정상';}
+  }
+}
+
+/* 보행 속도 — 항상 분석, 전조증상/낙상 자동 감지 */
+function liveGaitTick(){
+  const ratio = Math.random()*0.6+0.45; // 0.45~1.05
+  const s = +(normalSpeed*ratio).toFixed(2);
+  gaitHistory.unshift({s, ratio}); if(gaitHistory.length>5) gaitHistory.pop();
+  renderGaitBars();
+  const gm=document.getElementById('b-gait');
+  if(gm){ gm.className='metric '+(ratio<0.7?'bad':ratio<0.85?'warn':'ok'); gm.querySelector('.mv').textContent=s.toFixed(2); }
+  if(ratio<0.6){
+    speak('걸음이 평소보다 느려졌습니다. 넘어짐에 주의하시고 잠시 앉아 쉬세요.');
+    notifyGuardian('넘어짐 전조증상(보행 속도 저하) 감지','safety');
+    if(Math.random()>0.7){
+      logBehavior('🚨','mmWave 센서 + 카메라: 낙상 발생!', true);
+      notifyGuardian('낙상이 감지되었습니다! 30초 내 응답 없으면 119 신고합니다.','emergency');
+      setMoveState('⚠ 낙상 감지');
+    }
+  }
+}
+function renderGaitBars(){
+  const wrap=document.getElementById('gaitBars'); if(!wrap) return;
+  wrap.innerHTML='';
+  gaitHistory.forEach((g,i)=>{
+    const cls=g.ratio<0.7?'bad':g.ratio<0.85?'slow':'';
+    const row=document.createElement('div'); row.className='bar-row';
+    row.innerHTML=`<span class="bl num">${i===0?'지금':i+'분전'}</span>
+      <div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.min(100,g.ratio*100)}%"></div></div>
+      <span class="bv num">${g.s.toFixed(2)} m/s · ${(g.ratio*100).toFixed(0)}%</span>`;
+    wrap.appendChild(row);
+  });
+}
+
+/* 재난 센서 — 항상 가동 */
+function setMetric(id,value,state){ const el=document.getElementById(id); if(!el)return;
+  el.className='metric '+state; el.querySelector('.mv').textContent=value; }
+function liveSensorTick(){
+  const co=Math.floor(Math.random()*60), lng=+(Math.random()*1.4).toFixed(2), smell=Math.random()>0.85;
+  setMetric('g-co',co+' ppm', co>50?'bad':co>30?'warn':'ok');
+  setMetric('g-lng',lng+' %', lng>1?'bad':lng>0.6?'warn':'ok');
+  setMetric('g-smell',smell?'감지':'없음', smell?'bad':'ok');
+  const danger = co>50||lng>1||smell;
+  const airbox=document.getElementById('m-airbox');
+  if(airbox){ airbox.className='metric '+(danger?'bad':'ok'); airbox.querySelector('.mv').textContent=danger?'위험':'정상'; }
+  const box=document.getElementById('sensorResult');
+  if(danger){
+    if(box){ box.className='result alert show';
+      box.innerHTML='🚨 <b>위험 수치 감지!</b> 즉시 창문을 열고 대피하세요. 119 자동 신고를 진행합니다.'; }
+    playAlarm();
+    speak('위험! 가스가 감지되었습니다. 즉시 창문을 열고 밖으로 대피하세요!');
+    notifyGuardian('실내 가스/일산화탄소 위험 수치 감지! 즉시 확인 바랍니다.','disaster');
+  } else if(box){ box.className='result show'; box.textContent='✅ 실내 공기 상태 정상입니다.'; }
+}
+function fireDrill(){
+  const rooms=['거실','주방','안방']; const loc=rooms[Math.floor(Math.random()*rooms.length)];
+  moveDot(loc); setMoveState('🔥 대피 유도 중');
+  const routeTxt={거실:'거실 → 현관', 주방:'주방 → 거실 → 현관', 안방:'안방 → 거실 → 현관'}[loc];
+  const route=document.getElementById('escapeRoute');
+  const [x,y]=ROOM_POS[loc],[lx,ly]=ROOM_POS['거실'],[ex,ey]=ROOM_POS['현관'];
+  if(route){ route.setAttribute('d', loc==='거실'?`M${x},${y} L${ex},${ey}`:`M${x},${y} L${lx},${ly} L${ex},${ey}`);
+    route.setAttribute('opacity',1); }
+  const box=document.getElementById('fireResult');
+  if(box){ box.classList.add('show');
+    box.innerHTML=`🔥 <b>화재 감지!</b> (연기·온도 센서)<br>📍 위치: <b>${loc}</b> → 🚨 경보 → 📞 119 자동 신고(위치 포함)<br>🔦 바닥 라이트 대피로: <b>${routeTxt}</b>`; }
+  playAlarm();
+  speak(`화재가 발생했습니다! 바닥 불빛을 따라 ${routeTxt} 방향으로 몸을 낮추고 대피하세요!`);
+  notifyGuardian(`화재 발생! 대상자 위치: ${loc}. 119 신고 완료.`,'disaster');
+  setTimeout(()=>{ if(route) route.setAttribute('opacity',0); setMoveState('안정'); }, 12000);
+}
+
+/* ════════════════════ 약: 복용량/QR/등록/스케줄/자동 재조정 ════════════════════ */
+function recommendDose(){
+  const d=OTC[document.getElementById('dDrug').value];
+  const w=parseFloat(document.getElementById('dWeight').value);
+  const box=document.getElementById('doseResult');
+  if(!w||w<=0){ box.className='result warn show'; box.textContent='체중을 입력해 주세요.'; return; }
+  let lo=Math.min(w*d.mgkg[0], d.maxSingle), hi=Math.min(w*d.mgkg[1], d.maxSingle);
+  box.className='result show';
+  let extra='';
+  if(d.isSyrup){ extra=`<br>시럽 환산: 약 <b class="num">${(lo/d.conc).toFixed(1)} ~ ${(hi/d.conc).toFixed(1)} mL</b>`; }
+  box.innerHTML=`💊 <b>${d.name}</b> <small>(${d.note})</small><br>
+    권장 1회: <b class="num">${lo.toFixed(0)} ~ ${hi.toFixed(0)} mg</b>${extra}<br>
+    복용 간격 ${d.gap}시간 이상 · 1일 최대 <span class="num">${d.maxDaily}</span> mg 초과 금지<br>
+    <small>※ 일반 참고용입니다. 정확한 용량은 의사·약사와 상담하세요.</small>`;
+  speak(`한 번에 ${lo.toFixed(0)}에서 ${hi.toFixed(0)} 밀리그램을 복용하세요.`);
+}
+function scanQR(){
+  const d=DRUG_DB[document.getElementById('qrSelect').value];
+  const box=document.getElementById('qrResult');
+  box.className='result show';
+  box.innerHTML=`💊 <b>${d.name}</b> — 성분: ${d.comp}<br>효능: ${d.eff}<br>
+    ✅ 함께 하면 좋은 것: ${d.good}<br>⛔ 피해야 할 것: ${d.bad}<br>⚠️ 나타날 수 있는 증상: ${d.side}`;
+  speak(`${d.name}의 주성분은 ${d.comp}이며, ${d.eff}에 사용됩니다.`);
+}
+function toggleMedType(){
+  const t=document.getElementById('medType').value;
+  document.getElementById('medFixedBox').style.display = t==='fixed'?'block':'none';
+  document.getElementById('medIntervalBox').style.display = t==='interval'?'block':'none';
+}
+const DEFAULT_TIMES={1:['08:00'],2:['08:00','19:00'],3:['08:00','13:00','19:00']};
+function addMed(){
+  const name=document.getElementById('medName').value.trim();
+  if(!name){ speak('약 이름을 입력해 주세요.'); return; }
+  const type=document.getElementById('medType').value;
+  const med={name,type,sleep:document.getElementById('medSleep').value||'22:00'};
+  if(type==='fixed'){
+    const cnt=document.getElementById('medCount').value;
+    med.times=DEFAULT_TIMES[cnt].slice(); med.count=+cnt;
+  } else { med.interval=parseInt(document.getElementById('medInterval').value)||6; }
+  meds.push(med); store.write('meds',meds);
+  renderMeds(); renderDoseSchedules(); renderPatientHome();
+  document.getElementById('medName').value='';
+  speak(`${name} 등록 완료. 복용 시간에 알람이 울리고 기기에서 약이 나옵니다.`);
+}
+function renderMeds(){
+  ['medList','gMedList'].forEach(id=>{
+    const ul=document.getElementById(id); if(!ul) return;
+    ul.innerHTML=meds.length?'':'<div class="empty">등록된 약이 없습니다.</div>';
+    meds.forEach(m=>{
+      const desc=m.type==='fixed'?`하루 ${m.count}번 (${m.times.join(', ')})`:`${m.interval}시간 간격`;
+      const li=document.createElement('li');
+      li.innerHTML=`<span>💊</span><div><b>${m.name}</b><br><small>${desc} · 취침 ${m.sleep}</small></div>`;
+      ul.appendChild(li);
+    });
+  });
+}
+/* 오늘 복용 스케줄 (환자/보호자 공용) */
+function todaysDoses(){
+  const out=[];
+  meds.forEach((m,mi)=>{
+    if(m.type==='fixed'){ m.times.forEach(t=>out.push({mi,name:m.name,time:t})); }
+    else {
+      // 간격형: 08:00부터 취침 전까지 생성
+      const [sh,sm]=m.sleep.split(':').map(Number);
+      let h=8,mn=0;
+      while(h<sh || (h===sh && mn<=sm)){ out.push({mi,name:m.name,time:pad(h)+':'+pad(mn)});
+        mn+=m.interval*60; h+=Math.floor(mn/60); mn%=60; if(out.length>40)break; }
+    }
+  });
+  return out.sort((a,b)=>a.time.localeCompare(b.time));
+}
+function doseStatus(d){
+  const key=d.mi+'_'+d.time+'_'+todayKey();
+  if(doseLog[key]) return doseLog[key]; // done
+  return d.time<=nowHM() ? 'miss' : 'wait';
+}
+function takeDose(mi,time){
+  doseLog[mi+'_'+time+'_'+todayKey()]='done';
+  store.write('doseLog',doseLog);
+  speak('복용을 확인했습니다. 잘 하셨어요.');
+  renderDoseSchedules(); renderPatientHome();
+  if(role==='patient') notifyGuardian(`${meds[mi]?.name||'약'} ${time} 복용 완료`,'health');
+}
+function renderDoseSchedules(){
+  const doses=todaysDoses();
+  let done=0;
+  ['pMedSchedule','pDoseSchedule','gDoseSchedule'].forEach(id=>{
+    const wrap=document.getElementById(id); if(!wrap) return;
+    if(!doses.length){ wrap.innerHTML='<div class="empty">등록된 약이 없습니다.</div>'; return; }
+    wrap.innerHTML='';
+    doses.forEach(d=>{
+      const st=doseStatus(d);
+      if(st==='done'&&id==='pMedSchedule') done++;
+      const stLabel={done:'복용함',wait:'대기',miss:'놓침'}[st];
+      const row=document.createElement('div'); row.className='dose-pill'+(st==='done'?' is-done':'');
+      const action = (st!=='done' && role==='patient')
+        ? `<button onclick="takeDose(${d.mi},'${d.time}')">먹었어요</button>` : `<span class="st ${st}">${stLabel}</span>`;
+      row.innerHTML=`<span class="time num">${d.time}</span><span class="nm">${d.name}</span>${action}`;
+      wrap.appendChild(row);
+    });
+  });
+  // 요약 카운트
+  const total=doses.length;
+  const doneAll=doses.filter(d=>doseStatus(d)==='done').length;
+  const mm=document.getElementById('m-meds'); if(mm) mm.textContent=`${doneAll}/${total}`;
+}
+/* 자동 재조정: 알림 해제(복용 확인) 안 하고 시간 지나면 자동 실행 */
+let autoAdjusted={};
+function autoCheckDoses(){
+  const doses=todaysDoses();
+  doses.forEach(d=>{
+    const st=doseStatus(d);
+    const key=d.mi+'_'+d.time+'_'+todayKey();
+    if(st==='miss' && !autoAdjusted[key]){
+      autoAdjusted[key]=true;
+      const res=computeReschedule(d.mi);
+      playChime(3);
+      speak(`${d.name} ${d.time} 복용을 놓치셨습니다. 생활 패턴을 고려해 복용 시간을 자동으로 재조정했습니다.`);
+      notifyGuardian(`${d.name} ${d.time} 복용 누락 → 자동 재조정 (${res.summary})`,'health');
+      const box=document.getElementById('missedResult');
+      if(box && role==='patient'){ box.className='result warn show'; box.innerHTML='⏰ 자동 재조정됨<br>'+res.html; }
+    }
+  });
+}
+/* 취침 이후 버그 수정 포함한 재조정 계산 */
+function computeReschedule(mi){
+  const m=meds[mi]; const now=new Date();
+  const [sh,sm]=m.sleep.split(':').map(Number);
+  let sleep=new Date(now); sleep.setHours(sh,sm,0,0);
+  // 핵심 수정: 현재가 취침시간 이후면 '오늘 취침'이 아니라 다음 약 복용은 내일 아침으로
+  // 취침 이후(밤) 또는 새벽 시간대(0~5시)는 야간 복용을 피하고 아침으로 이월
+  const hr = now.getHours();
+  const pastBedtime = (now >= sleep) || (hr >= 0 && hr < 6);
+  if(pastBedtime){
+    return {summary:'내일 아침으로 이월',
+      html:`현재(<b class="num">${nowHM()}</b>)가 취침 시간(${m.sleep}) 이후입니다.<br>오늘은 더 복용하지 않고 <b>내일 아침 08:00</b>부터 정상 일정으로 재시작합니다. (무리한 야간 복용 방지)`};
+  }
+  const remainHr=(sleep-now)/36e5;
+  if(m.type==='fixed'){
+    const remaining=m.times.filter(t=>t>nowHM()).length;
+    const total=remaining+1;
+    const gap=Math.max(remainHr/total, 0.5);
+    let html=`현재 <b class="num">${nowHM()}</b>, 취침까지 <b class="num">${remainHr.toFixed(1)}</b>시간.<br>
+      하루 정해진 횟수를 모두 복용해야 하므로, 약 <b class="num">${gap.toFixed(1)}시간</b> 간격 <b>${total}회</b>로 재설정:<br>`;
+    let t=new Date(now);
+    for(let i=0;i<total;i++){ html+=`&nbsp;· ${i+1}회차 — <span class="num">${pad(t.getHours())}:${pad(t.getMinutes())}</span><br>`;
+      t=new Date(t.getTime()+gap*36e5); if(t>sleep)break; }
+    return {summary:`${gap.toFixed(1)}h 간격 ${total}회`, html};
+  } else {
+    const next=new Date(now.getTime()+m.interval*36e5);
+    if(next>sleep) return {summary:'내일 아침 이월',
+      html:`지금 즉시 복용하세요. 다음 복용 시각이 취침 이후라 <b>내일 아침으로 이월</b>합니다.`};
+    return {summary:`다음 ${pad(next.getHours())}:${pad(next.getMinutes())}`,
+      html:`지금 즉시 복용하세요. 다음 알람: <b class="num">${pad(next.getHours())}:${pad(next.getMinutes())}</b>`};
+  }
+}
+function ringDoseAlarm(){
+  const doses=todaysDoses();
+  const next=doses.find(d=>doseStatus(d)==='wait')||doses.find(d=>doseStatus(d)==='miss');
+  playChime(2);
+  if(next) speak(`${next.name} 드실 시간입니다. 기기에서 나온 약을 복용해 주세요.`);
+  else if(doses.length) speak('오늘 드실 약을 모두 복용하셨습니다. 잘 하셨어요.');
+  else speak('등록된 약이 없습니다. 먼저 약을 등록해 주세요.');
+}
+function missedDose(manual){
+  const box=document.getElementById('missedResult');
+  if(!meds.length){ if(box){box.className='result warn show'; box.textContent='먼저 약을 등록해 주세요.';} return; }
+  const res=computeReschedule(0);
+  if(box){ box.className='result show'; box.innerHTML='📋 '+res.html; }
+  speak('생활 패턴을 고려해 복용 알람을 재설정했습니다.');
+}
+
+/* 메디컬 기록 */
+function renderRecords(){
+  const ul=document.getElementById('recList'); if(!ul) return;
+  ul.innerHTML=records.length?'':'<div class="empty">저장된 기록이 없습니다.</div>';
+  [...records].reverse().forEach(r=>{ const li=document.createElement('li');
+    li.innerHTML=`<span>📋</span><div><b>[${r.type}]</b> ${r.body}</div><span class="when num">${r.date}</span>`; ul.appendChild(li); });
+}
+function addRecord(){
+  const r={date:document.getElementById('recDate').value||new Date().toISOString().slice(0,10),
+    type:document.getElementById('recType').value, body:document.getElementById('recBody').value.trim()};
+  if(!r.body){ speak('기록 내용을 입력해 주세요.'); return; }
+  records.push(r); store.write('records',records); renderRecords();
+  document.getElementById('recBody').value='';
+  notifyGuardian(`새 메디컬 기록 추가 — [${r.type}] ${r.body}`,'info');
+  speak('기록을 저장하고 보호자 휴대폰과 연동했습니다.');
+}
+function sendRecords(){ notifyGuardian('병원 방문용 메디컬 기록이 전송되었습니다.','info');
+  speak('보호자 휴대폰을 통해 병원·약국으로 기록을 전달했습니다.'); }
+
+/* 캘린더 */
+function renderEvents(){
+  ['evList','pUpcoming'].forEach(id=>{
+    const ul=document.getElementById(id); if(!ul) return;
+    const upcomingOnly = id==='pUpcoming';
+    let list=[...events].sort((a,b)=>a.date.localeCompare(b.date));
+    if(upcomingOnly) list=list.filter(e=>{
+      const d=Math.ceil((new Date(e.date)-new Date(new Date().toDateString()))/864e5); return d>=0&&d<=14; });
+    ul.innerHTML=list.length?'':'<div class="empty">'+(upcomingOnly?'다가오는 일정이 없습니다.':'등록된 일정이 없습니다.')+'</div>';
+    list.forEach(e=>{
+      const d=Math.ceil((new Date(e.date)-new Date(new Date().toDateString()))/864e5);
+      const dday=d>0?`D-${d}`:d===0?'오늘':`${-d}일전`;
+      const li=document.createElement('li');
+      li.innerHTML=`<span>📅</span><div><b>${e.name}</b><br><small>${e.date}</small></div><span class="when num">${dday}</span>`;
+      ul.appendChild(li);
+    });
+  });
+  const up=events.filter(e=>{ const d=Math.ceil((new Date(e.date)-new Date(new Date().toDateString()))/864e5); return d>=0&&d<=7; }).length;
+  const me=document.getElementById('m-events'); if(me) me.textContent=up;
+}
+function addEvent(){
+  const name=document.getElementById('evName').value.trim();
+  const date=document.getElementById('evDate').value;
+  if(!name||!date){ speak('일정 이름과 날짜를 모두 입력해 주세요.'); return; }
+  const mode=document.getElementById('evMode').value==='voice'?'음성 인식':'터치 입력';
+  events.push({name,date}); store.write('events',events); renderEvents(); renderPatientHome();
+  document.getElementById('evName').value='';
+  speak(`${mode}으로 ${date}에 ${name} 일정을 등록했습니다.`);
+}
+function askEvent(){
+  const q=document.getElementById('evQuery').value.trim();
+  const box=document.getElementById('evAnswer');
+  const found=events.filter(e=>e.name.includes(q)&&q);
+  if(!found.length){ box.className='result warn show'; box.textContent='해당 일정을 찾을 수 없습니다.'; speak('해당 일정을 찾을 수 없습니다.'); return; }
+  box.className='result show';
+  box.innerHTML=found.map(e=>{ const d=Math.ceil((new Date(e.date)-new Date(new Date().toDateString()))/864e5);
+    let m; if(d>0)m=`<b>${e.name}</b> 일정은 ${e.date}이고 <b class="num">${d}일</b> 남았습니다.`;
+    else if(d===0)m=`<b>${e.name}</b> 일정이 바로 <b>오늘</b>입니다!`;
+    else m=`<b>${e.name}</b> 일정은 <span class="num">${-d}</span>일 전(${e.date})에 지났습니다.`; return '🎤 '+m; }).join('<br>');
+  const f=found[0]; const d=Math.ceil((new Date(f.date)-new Date(new Date().toDateString()))/864e5);
+  speak(d>0?`${f.name} 일정은 ${d}일 남았습니다.`:d===0?`${f.name} 일정이 오늘입니다.`:`${f.name} 일정은 이미 지났습니다.`);
+}
+
+/* ════════════════════ 실제 음성 인식 (STT) ════════════════════ */
+let recognizer=null;
+function startVoice(targetId, autoAsk){
+  const note=document.getElementById('voiceNote');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    if(note){ note.className='result alert show';
+      note.innerHTML='⚠ 이 브라우저는 음성 인식을 지원하지 않습니다. 크롬·엣지에서 열어 주세요. 그동안은 화면으로 입력하실 수 있어요.'; }
+    speak('이 브라우저에서는 음성 인식이 안 됩니다. 화면으로 입력해 주세요.');
+    return;
+  }
+  if(recognizer){ try{recognizer.stop();}catch(e){} }
+  recognizer=new SR();
+  recognizer.lang='ko-KR';
+  recognizer.interimResults=false;
+  recognizer.maxAlternatives=1;
+  if(note){ note.className='result show'; note.innerHTML='🎤 듣고 있어요… 말씀해 주세요.'; }
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  recognizer.onresult=(ev)=>{
+    const text=ev.results[0][0].transcript.trim();
+    const el=document.getElementById(targetId);
+    if(el){ el.value=text; }
+    if(note){ note.className='result show'; note.innerHTML='✅ 인식된 말: <b>'+text+'</b>'; }
+    if(autoAsk){ askEvent(); }
+    else { speak(text+' 라고 입력했습니다.'); }
+  };
+  recognizer.onerror=(ev)=>{
+    if(note){ note.className='result alert show';
+      note.innerHTML = ev.error==='not-allowed'
+        ? '⚠ 마이크 권한이 거부되었습니다. 주소창 옆에서 허용으로 바꿔 주세요.'
+        : '⚠ 음성을 인식하지 못했습니다. 다시 시도해 주세요. ('+ev.error+')'; }
+  };
+  try{ recognizer.start(); }catch(e){}
+}
+
+/* ════════════════════ 알람 소리 (Web Audio 비프) ════════════════════ */
+let audioCtx=null;
+function ensureAudio(){
+  if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state==='suspended'){ audioCtx.resume(); }
+  return audioCtx;
+}
+function playChime(times){
+  const ctx=ensureAudio(); if(!ctx) return;
+  const notes=[880,1175]; let t=ctx.currentTime;
+  for(let r=0;r<(times||2);r++){
+    notes.forEach((f,i)=>{
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.type='sine'; osc.frequency.value=f;
+      const start=t+i*0.18;
+      g.gain.setValueAtTime(0,start);
+      g.gain.linearRampToValueAtTime(0.3,start+0.03);
+      g.gain.exponentialRampToValueAtTime(0.001,start+0.32);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(start); osc.stop(start+0.34);
+    });
+    t+=0.55;
+  }
+}
+function playAlarm(){
+  const ctx=ensureAudio(); if(!ctx) return;
+  let t=ctx.currentTime;
+  for(let r=0;r<4;r++){
+    const osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.type='square'; osc.frequency.value=1320;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(0.25,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t+0.24);
+    t+=0.3;
+  }
+}
+
+/* 응급 가이드 */
+function showGuide(){
+  const g=GUIDES[document.getElementById('guideSel').value];
+  const box=document.getElementById('guideResult');
+  box.className='result show';
+  box.innerHTML=`▶ <b>${g.title}</b> 대처 영상 재생 (시뮬레이션)<br>`+g.steps.map((s,i)=>`&nbsp;${i+1}단계 — ${s}`).join('<br>');
+  speak(`${g.title} 대처 영상을 재생합니다. 화면을 따라 침착하게 행동하세요.`);
+}
+
+/* SOS */
+function triggerSOS(reason){
+  playAlarm();
+  speak('긴급 상황이 감지되었습니다. 119에 연결하고 보호자에게 알립니다.');
+  notifyGuardian('사용자가 긴급 도움을 요청했습니다! 즉시 확인 바랍니다. ('+reason+')','emergency');
+  document.getElementById('sosReason').textContent='현재 상황: '+reason+' · 신고 '+nowHM();
+  const ul=document.getElementById('sosRecords'); const last=records.slice(-3);
+  ul.innerHTML=last.length?last.map(r=>`<li><span>📋</span><div><b>[${r.type}]</b> ${r.body}</div><span class="when num">${r.date}</span></li>`).join('')
+    :'<div class="empty">등록된 기록 없음</div>';
+  document.getElementById('sosOverlay').classList.add('show');
+}
+function closeSOS(){ document.getElementById('sosOverlay').classList.remove('show'); }
+
+/* 밤 안내등 */
+function calcBrightness(dist,lux){ const base=Math.max(0,100-lux*2); const prox=Math.max(0.3,1-dist/10); return Math.min(100,Math.round(base*prox)); }
+function calcLight(){
+  const dist=parseFloat(document.getElementById('nDist').value), lux=parseFloat(document.getElementById('nLux').value);
+  document.getElementById('nDistV').textContent=dist.toFixed(1); document.getElementById('nLuxV').textContent=lux;
+  const b=calcBrightness(dist,lux);
+  document.getElementById('lightResult').innerHTML=`💡 AI 적정 밝기: <b class="num" style="font-size:1.3rem">${b}%</b><br><small>주변이 밝을수록 약하게, 가까울수록 밝게 — 눈부심 없이 비춥니다.</small>`;
+}
+function calcLightSafe(){ if(document.getElementById('nDist')) calcLight(); }
+let livingHazards=[];
+const ALL_HAZARDS=['소파 옆 낮은 탁자 모서리','TV장 모서리','바닥 전선','문턱'];
+function morningScan(){
+  livingHazards=ALL_HAZARDS.filter(()=>Math.random()>0.4);
+  if(!livingHazards.length) livingHazards=[ALL_HAZARDS[0]];
+  const box=document.getElementById('nightResult');
+  box.className='result show';
+  box.innerHTML=`☀️ 오전 거실 분석 완료 — 위험 요소 ${livingHazards.length}곳을 기억했습니다:<br>`+
+    livingHazards.map(h=>`&nbsp;⚠️ ${h}`).join('<br>')+`<br><small>밤에 이 위치를 특수광으로 비춰 알려드립니다.</small>`;
+  speak(`거실에서 ${livingHazards.length}곳의 위험 요소를 확인했습니다. 밤에 비춰 안내하겠습니다.`);
+}
+function nightWalk(){
+  const dist=+(Math.random()*5+0.5).toFixed(1), lux=Math.round(Math.random()*8);
+  const dir=['화장실','주방','거실'][Math.floor(Math.random()*3)];
+  const b=calcBrightness(dist,lux);
+  const box=document.getElementById('nightResult');
+  let html=`🌙 움직임 감지 — 거리 <span class="num">${dist}</span>m · 주변 <span class="num">${lux}</span>lux<br>💡 적정 밝기 <b class="num">${b}%</b> 점등 → ${dir} 방향으로 빛 집중<br>`;
+  const [x,y]=ROOM_POS[dir]||ROOM_POS['거실'];
+  const gl=document.getElementById('guideLight');
+  if(gl){ gl.setAttribute('cx',x); gl.setAttribute('cy',y); gl.setAttribute('r',30+b*0.3); gl.setAttribute('opacity',0.18+b/400);
+    setTimeout(()=>gl.setAttribute('opacity',0),6000); }
+  if(livingHazards.length){
+    const hz=livingHazards[Math.floor(Math.random()*livingHazards.length)];
+    html+=`⚠️ 오전에 분석한 위험 요소 <b>${hz}</b>에 특수 경고광(붉은빛) 조사`;
+    box.className='result warn show'; speak(`앞쪽 ${hz}을 조심하세요. 빛으로 표시해 드립니다.`);
+  } else {
+    html+=`✅ 먼저 ‘오전 거실 분석’을 실행하면 위험 요소를 미리 기억해 비춰드립니다.`;
+    box.className='result show'; speak('불빛을 따라 안전하게 이동하세요.');
+  }
+  box.innerHTML=html;
+}
+
+/* 환자 홈: 다음 복용/일정 */
+let _nextDose=null;
+function renderPatientHome(){
+  if(role!=='patient') return;
+  const doses=todaysDoses();
+  const next=doses.find(d=>doseStatus(d)==='wait')||doses.find(d=>doseStatus(d)==='miss');
+  _nextDose=next||null;
+  const tEl=document.getElementById('nextDoseTime'), mEl=document.getElementById('nextDoseMed');
+  const takeBtn=document.getElementById('nextDoseTake');
+  if(tEl&&mEl){
+    if(next){ tEl.textContent=next.time; mEl.textContent=`💊 ${next.name}`; if(takeBtn) takeBtn.style.display=''; }
+    else if(doses.length){ tEl.textContent='완료'; mEl.textContent='오늘 약을 모두 드셨어요 👏'; if(takeBtn) takeBtn.style.display='none'; }
+    else { tEl.textContent='—'; mEl.textContent='등록된 약이 없습니다'; if(takeBtn) takeBtn.style.display='none'; }
+  }
+  renderDoseSchedules(); renderEvents();
+}
+function takeNextDose(){
+  if(_nextDose){ takeDose(_nextDose.mi, _nextDose.time); }
+  else { speak('지금 드실 약이 없습니다.'); }
+}
+
+</script>
+</body>
+</html>
